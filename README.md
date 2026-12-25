@@ -11,6 +11,7 @@ pipeline/config; this repo just **defines** the standard and hosts the pieces th
 | `CONTRIBUTING.md` | community-health **default** | **auto-propagated** by GitHub (verified on user-account repos) |
 | `SECURITY.md` | security-policy template | **copied** into each repo — SECURITY default-propagation is unreliable on **user** accounts (unlike orgs), so copy it to guarantee presence (propagation, where it works, is a bonus) |
 | `.pre-commit-config.yaml` | the standard local pre-commit (gitleaks + hygiene) | **copied** into each repo (pre-commit configs don't propagate) + `pre-commit install` |
+| `.gitleaks.toml` | secret-scan allowlist (SOPS blobs, `.env.example`, vendored code, lockfiles) | **copied** into each repo root (gitleaks reads it there — local + CI) |
 | `CODEOWNERS` | template | **copied** into each repo (CODEOWNERS doesn't propagate) |
 | `rulesets/main-protection.json` | branch-protection ruleset | **applied** per repo via `scripts/apply-ruleset.sh` |
 | `workflow-templates/` *(Phase 1+)* | reusable CI/CD/security **`workflow_call`** workflows | **called** by a ~10-line caller in each repo |

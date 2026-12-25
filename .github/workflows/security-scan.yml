@@ -37,7 +37,7 @@ jobs:
     name: Secrets (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0     # full history so gitleaks scans all commits on a PR
       - name: gitleaks
@@ -49,7 +49,7 @@ jobs:
     name: Vulns + IaC misconfig (Trivy)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Trivy filesystem (dependencies / lockfiles)
         uses: aquasecurity/trivy-action@v0.36.0
         with:

@@ -74,7 +74,7 @@ Flip to target by editing `rulesets/main-protection.json` and re-running `script
 
 ## Per-repo adoption checklist
 
-1. Copy `.pre-commit-config.yaml` + `CODEOWNERS` + `SECURITY.md` into the repo; `pre-commit install`.
+1. Copy `.pre-commit-config.yaml` + `.gitleaks.toml` + `CODEOWNERS` + `SECURITY.md` into the repo; `pre-commit install`.
 2. Add your language's lint/test hooks on top of the baseline.
 3. `scripts/apply-ruleset.sh <owner/repo>` (paced — one repo at a time).
 4. (Phase 1+) add the thin CI caller → `uses: KanmegneTabouguie/.github/.github/workflows/ci.yml@main`.
