@@ -1,0 +1,29 @@
+# `.github` — golden-path defaults for all KanmegneTabouguie repos
+
+This repo is the **paved road**: one opinionated DevOps + DevSecOps baseline that every repo adopts
+identically. It is *not* shared runtime infrastructure — each repo gets **its own** copy of the
+pipeline/config; this repo just **defines** the standard and hosts the pieces that can be centralised.
+
+## What lives here
+
+| Path | Role | How it reaches a repo |
+|---|---|---|
+| `SECURITY.md`, `CONTRIBUTING.md` | org-wide community-health **defaults** | **auto-propagated** by GitHub to any repo that lacks its own |
+| `.pre-commit-config.yaml` | the standard local pre-commit (gitleaks + hygiene) | **copied** into each repo (pre-commit configs don't propagate) + `pre-commit install` |
+| `CODEOWNERS` | template | **copied** into each repo (CODEOWNERS doesn't propagate) |
+| `rulesets/main-protection.json` | branch-protection ruleset | **applied** per repo via `scripts/apply-ruleset.sh` |
+| `workflow-templates/` *(Phase 1+)* | reusable CI/CD/security **`workflow_call`** workflows | **called** by a ~10-line caller in each repo |
+| `docs/golden-path.md` | the full standard + phased rollout | read it |
+
+## The rollout (need-first, phased)
+
+- **Phase 0 (this):** `.github` defaults · pre-commit (gitleaks) · `SECURITY.md`/`CODEOWNERS` ·
+  branch-protection baseline (block force-push + deletion).
+- **Phase 1:** one reusable CI workflow (lint/unit/build + Trivy image scan + secret scan) → thin caller per repo.
+- **Phase 2:** CodeQL (SAST) + Dependabot + SBOM (syft) + cosign signing.
+- **Phase 3:** IaC scan (hadolint/Trivy config) + OpenSSF Scorecard + DAST (ZAP) for web + a DORA dashboard.
+
+All tooling is **free/OSS** (CodeQL/Dependabot/secret-scanning free on public repos; Trivy/gitleaks/
+syft/cosign/Scorecard OSS) — consistent with the cost-capped posture.
+
+See **`docs/golden-path.md`** for the full standard and the per-repo adoption checklist.
