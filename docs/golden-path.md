@@ -49,6 +49,14 @@ pre-commit (secret/format/lint)
 Supply-chain hygiene baked into every workflow: **pin Actions to a commit SHA**, least-privilege
 `permissions:` on `GITHUB_TOKEN`, `concurrency` guards, and **pace GitHub automation (never burst)**.
 
+### Brownfield ratchet (how adoption doesn't break existing repos)
+
+- **Secrets (gitleaks) always block** — a leaked credential is never acceptable.
+- **Vuln + IaC-misconfig (Trivy) is report-only by default** (`enforce-trivy: false`). Adopting the gate
+  on an existing repo therefore **won't turn its CI red** on day one — it surfaces the debt in the logs.
+  Triage/fix the findings, then flip the caller to `enforce-trivy: true` to make it blocking. Ratchet up,
+  never adopt-and-break.
+
 ## Branch-protection ruleset — baseline vs target
 
 **Phase-0 baseline (active, non-disruptive for solo direct-push):**

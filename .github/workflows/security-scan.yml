@@ -17,9 +17,13 @@ on:
   workflow_call:
     inputs:
       trivy-severity:
-        description: "Severities that FAIL the build"
+        description: "Severities Trivy reports (and fails on when enforced)"
         type: string
         default: "CRITICAL,HIGH"
+      enforce-trivy:
+        description: "Fail the build on Trivy findings. Default false = report-only (brownfield ratchet: triage existing debt, then flip true). Secrets (gitleaks) always block."
+        type: boolean
+        default: false
 
 permissions:
   contents: read          # least privilege
@@ -47,19 +51,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Trivy filesystem (dependencies / lockfiles)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
           severity: ${{ inputs.trivy-severity }}
           ignore-unfixed: true
-          exit-code: "1"
+          exit-code: ${{ inputs.enforce-trivy && '1' || '0' }}
           format: table
       - name: Trivy config (Dockerfile / compose / IaC misconfig)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: .
           severity: ${{ inputs.trivy-severity }}
-          exit-code: "1"
+          exit-code: ${{ inputs.enforce-trivy && '1' || '0' }}
           format: table
