@@ -1,0 +1,65 @@
+name: security-scan (reusable)
+
+# =============================================================================
+# Reusable DevSecOps backbone — IDENTICAL across every repo. Call it from a repo's own
+# .github/workflows/ci.yml with a ~10-line caller:
+#
+#   jobs:
+#     security:
+#       uses: KanmegneTabouguie/.github/.github/workflows/security-scan.yml@main
+#
+# Universal (no language assumptions): gitleaks (secret scan) + Trivy filesystem (vuln) +
+# Trivy config (IaC/Dockerfile/compose misconfig). Language lint/unit/build + container-IMAGE
+# scan are layered PER REPO on top (they vary by stack) — see docs/golden-path.md.
+# =============================================================================
+
+on:
+  workflow_call:
+    inputs:
+      trivy-severity:
+        description: "Severities that FAIL the build"
+        type: string
+        default: "CRITICAL,HIGH"
+
+permissions:
+  contents: read          # least privilege
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # full history so gitleaks scans all commits on a PR
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  vuln-and-config:
+    name: Vulns + IaC misconfig (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem (dependencies / lockfiles)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: ${{ inputs.trivy-severity }}
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+      - name: Trivy config (Dockerfile / compose / IaC misconfig)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: ${{ inputs.trivy-severity }}
+          exit-code: "1"
+          format: table

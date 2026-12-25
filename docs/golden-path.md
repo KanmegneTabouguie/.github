@@ -6,10 +6,12 @@ what can be centralised (community-health defaults + reusable workflows).
 
 ## Delivery model
 
-- **Community-health defaults** (`SECURITY.md`, `CONTRIBUTING.md`) → GitHub auto-propagates from this
-  `.github` repo to any repo lacking its own.
-- **Per-repo files** (`.pre-commit-config.yaml`, `CODEOWNERS`, the CI **caller**) → copied in (these do
-  not propagate). Keep them thin so the real logic stays central.
+- **Community-health default** (`CONTRIBUTING.md`) → GitHub auto-propagates from this `.github` repo to
+  any repo lacking its own (verified on user-account repos).
+- **Per-repo files** (`SECURITY.md`, `.pre-commit-config.yaml`, `CODEOWNERS`, the CI **caller**) →
+  copied in. `SECURITY.md` is copied because default-propagation of a security policy is **unreliable on
+  a user account** (works for orgs) — copying guarantees it's present; CODEOWNERS + pre-commit never
+  propagate. Keep callers thin so the real logic stays central.
 - **Living logic** (CI/CD/security) → **reusable `workflow_call` workflows** here, called by a ~10-line
   per-repo caller → fix once, every repo inherits. (Proven pattern: the BMAD bridge.)
 
@@ -64,11 +66,11 @@ Flip to target by editing `rulesets/main-protection.json` and re-running `script
 
 ## Per-repo adoption checklist
 
-1. Copy `.pre-commit-config.yaml` + `CODEOWNERS` into the repo; `pre-commit install`.
+1. Copy `.pre-commit-config.yaml` + `CODEOWNERS` + `SECURITY.md` into the repo; `pre-commit install`.
 2. Add your language's lint/test hooks on top of the baseline.
 3. `scripts/apply-ruleset.sh <owner/repo>` (paced — one repo at a time).
 4. (Phase 1+) add the thin CI caller → `uses: KanmegneTabouguie/.github/.github/workflows/ci.yml@main`.
-5. Ensure `SECURITY.md`/`CONTRIBUTING.md` inherit from `.github` (or override intentionally).
+5. `CONTRIBUTING.md` inherits from `.github` automatically (or override intentionally).
 
 ## Rollout order (need-first)
 
