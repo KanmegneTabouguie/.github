@@ -8,12 +8,14 @@ name: scorecard (reusable)
 #     branch_protection_rule:
 #     schedule: [{cron: "19 4 * * 1"}]   # weekly
 #     push: { branches: [main] }
-#   permissions: { contents: read }
+#   permissions: { contents: read, security-events: write, id-token: write }  # caller must grant these
 #   jobs:
 #     scorecard:
 #       uses: KanmegneTabouguie/.github/.github/workflows/scorecard.yml@main
 #
 # Results land on the repo's Security → Code scanning tab (SARIF). Free on public repos.
+# NOTE: a caller cannot EXCEED its own top-level permissions, so the caller must grant
+# security-events:write + id-token:write (a `contents:read`-only caller → startup_failure).
 # =============================================================================
 
 on:
