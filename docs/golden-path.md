@@ -46,8 +46,10 @@ pre-commit (secret/format/lint)
 | DAST (web only) | OWASP **ZAP baseline** vs dev deploy | 3 |
 | Delivery metrics | **DORA** (deploy freq, lead time, CFR, MTTR) in Grafana | 3 |
 
-Supply-chain hygiene baked into every workflow: **pin Actions to a commit SHA**, least-privilege
-`permissions:` on `GITHUB_TOKEN`, `concurrency` guards, and **pace GitHub automation (never burst)**.
+Supply-chain hygiene baked into every workflow: **Actions pinned to a commit SHA** (done across all
+central reusable workflows — Phase 3), least-privilege `permissions:` on `GITHUB_TOKEN`, `concurrency`
+guards, and **pace GitHub automation (never burst)**. OpenSSF Scorecard (`scorecard.yml`) scores this
+posture; DAST (`dast-zap.yml`) scans running web apps; DORA metrics → Grafana (`docs/dora.md`).
 
 ### Brownfield ratchet (how adoption doesn't break existing repos)
 

@@ -1,0 +1,45 @@
+name: dast-zap (reusable)
+
+# =============================================================================
+# Reusable DAST — OWASP ZAP baseline (passive) scan of a RUNNING web app. For web repos only.
+# Call it against a reachable dev/preview URL (not a login-walled host):
+#
+#   jobs:
+#     dast:
+#       uses: KanmegneTabouguie/.github/.github/workflows/dast-zap.yml@main
+#       with:
+#         target-url: https://preview.example.com
+#
+# Report-only by default (ratchet): warnings don't fail the build; a ZAP report issue is written.
+# Flip `fail-on-findings: true` once the baseline is clean. Target must be reachable from the runner
+# (public preview / a non-Access host) — a Cloudflare-Access-walled host needs a service token.
+# =============================================================================
+
+on:
+  workflow_call:
+    inputs:
+      target-url:
+        description: "Base URL of the running app to scan"
+        type: string
+        required: true
+      fail-on-findings:
+        description: "Fail the build on ZAP warnings (default false = report-only ratchet)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write        # ZAP baseline writes a findings issue
+
+jobs:
+  zap-baseline:
+    name: OWASP ZAP baseline
+    runs-on: ubuntu-latest
+    steps:
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@66042c8e7e24680119199a017e5b0e8603bf4dae  # v0.12.0
+        with:
+          target: ${{ inputs.target-url }}
+          # -I = do not fail on warnings (report-only). When enforcing, this is dropped.
+          cmd_options: ${{ inputs.fail-on-findings && '' || '-I' }}
+          allow_issue_writing: true

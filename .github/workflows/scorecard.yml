@@ -1,0 +1,46 @@
+name: scorecard (reusable)
+
+# =============================================================================
+# Reusable OpenSSF Scorecard — supply-chain posture score (branch protection, pinned deps,
+# token perms, dangerous workflows, etc.). Call from a repo's own scorecard.yml:
+#
+#   on:
+#     branch_protection_rule:
+#     schedule: [{cron: "19 4 * * 1"}]   # weekly
+#     push: { branches: [main] }
+#   permissions: { contents: read }
+#   jobs:
+#     scorecard:
+#       uses: KanmegneTabouguie/.github/.github/workflows/scorecard.yml@main
+#
+# Results land on the repo's Security → Code scanning tab (SARIF). Free on public repos.
+# =============================================================================
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  analysis:
+    name: OpenSSF Scorecard
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write     # upload SARIF to the Security tab
+      id-token: write            # publish to the public Scorecard API (OIDC)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - name: Run Scorecard
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5  # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - name: Upload SARIF to code-scanning
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063  # v3
+        with:
+          sarif_file: results.sarif

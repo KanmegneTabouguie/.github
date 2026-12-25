@@ -1,0 +1,70 @@
+{
+  "__comment": "DORA scaffold for Grafana Cloud. Import, then set the ${github} datasource variable to the grafana-github-datasource plugin and wire each panel's query (Workflow runs / Deployments). See docs/dora.md.",
+  "title": "DORA — delivery performance",
+  "tags": ["dora", "golden-path"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1h",
+  "templating": {
+    "list": [
+      {
+        "name": "github",
+        "type": "datasource",
+        "query": "grafana-github-datasource",
+        "label": "GitHub datasource",
+        "current": {}
+      },
+      {
+        "name": "repo",
+        "type": "textbox",
+        "label": "Repo (owner/name)",
+        "current": { "text": "KanmegneTabouguie/ktayl-iam", "value": "KanmegneTabouguie/ktayl-iam" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Deployment frequency (successful prod deploys)",
+      "type": "timeseries",
+      "datasource": "${github}",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "description": "Count of successful 'Deploy (prod)' workflow runs on main. Query: Workflow runs, filter workflow='Deploy (prod)', conclusion=success, group by day."
+    },
+    {
+      "id": 2,
+      "title": "Lead time for changes (commit → prod, median)",
+      "type": "stat",
+      "datasource": "${github}",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "description": "deploy.finished_at − commit.authored_at for the deployed SHA. Transform: join deployment ↔ commit, median."
+    },
+    {
+      "id": 3,
+      "title": "Change failure rate",
+      "type": "stat",
+      "datasource": "${github}",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "fieldConfig": { "defaults": { "unit": "percent" } },
+      "description": "failed+rolled-back 'Deploy (prod)' runs ÷ total. Query: Workflow runs, ratio of conclusion=failure to all."
+    },
+    {
+      "id": 4,
+      "title": "MTTR (failed deploy → next success)",
+      "type": "stat",
+      "datasource": "${github}",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "description": "Mean gap between a failed 'Deploy (prod)' and the following success. Transform over the runs timeline."
+    },
+    {
+      "id": 5,
+      "title": "Per-repo breakdown",
+      "type": "table",
+      "datasource": "${github}",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "description": "Deploy count / failure rate / median lead time per repo (iterate the ${repo} list)."
+    }
+  ]
+}

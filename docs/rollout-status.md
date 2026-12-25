@@ -9,13 +9,17 @@ Living record of what's shipped and which repos have adopted it. Pair with `gold
 | **0** | `.github` defaults · `pre-commit`+gitleaks · `.gitleaks.toml` · `SECURITY.md`/`CODEOWNERS` · branch ruleset (block force-push + deletion) | ✅ **done**, proven on `shared-infra` |
 | **1** | reusable `security-scan.yml` (gitleaks + Trivy fs/config) called by a thin per-repo CI job | ✅ **done**, green on `shared-infra` |
 | **2** | reusable `codeql.yml` (SAST) · `dependabot.yml` template · reusable `sbom-sign.yml` (syft + cosign) | 🟡 **built**; proving on `ktayl-iam` |
-| **3** | IaC scan enforce · OpenSSF Scorecard · DAST (ZAP) for web · DORA dashboard · SHA-pin actions | ⬜ not started |
+| **3** | OpenSSF Scorecard · DAST (ZAP) for web · DORA dashboard · SHA-pin actions | 🟡 **built** — `scorecard.yml` + `dast-zap.yml` reusable, all central workflows SHA-pinned, DORA designed + scaffolded (`docs/dora.md` + `dashboards/dora.json`); proving Scorecard on `shared-infra` |
 
 ## What's in `.github` (the central definitions)
 
 - `security-scan.yml` — reusable: gitleaks (always blocks) + Trivy fs/config (report-only via `enforce-trivy`, ratchet).
 - `codeql.yml` — reusable SAST (input `language`, default `javascript-typescript`).
 - `sbom-sign.yml` — reusable: syft SBOM + cosign keyless sign/attest of a pushed image (wire at the build job).
+- `scorecard.yml` — reusable OpenSSF Scorecard (SARIF → Security tab).
+- `dast-zap.yml` — reusable OWASP ZAP baseline for web apps (report-only via `fail-on-findings`).
+- `docs/dora.md` + `dashboards/dora.json` — DORA design + Grafana scaffold.
+- **All central reusable workflows pin their actions to a commit SHA** (supply-chain hardening).
 - `templates/dependabot.yml` — copy to `.github/dependabot.yml` per repo (npm/pip/gomod/docker + github-actions, weekly).
 - `.gitleaks.toml`, `.pre-commit-config.yaml`, `CODEOWNERS`, `SECURITY.md` — per-repo copies; `CONTRIBUTING.md` auto-propagates.
 - `scripts/apply-ruleset.sh`, `scripts/adopt.sh` — paced per-repo adoption.
