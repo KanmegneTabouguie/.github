@@ -14,7 +14,7 @@ set -euo pipefail
 REPO_DIR="${1:?usage: adopt.sh <path-to-local-clone>}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 test -d "$REPO_DIR/.git" || { echo "❌ not a git clone: $REPO_DIR"; exit 1; }
-OWNER_REPO="$(git -C "$REPO_DIR" remote get-url origin | sed -E 's#.*[:/]([^/]+/[^/]+?)(\.git)?$#\1#')"
+OWNER_REPO="$(git -C "$REPO_DIR" remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')"
 echo "▶ adopting golden path into ${OWNER_REPO}  (${REPO_DIR})"
 
 # 1) per-repo files (copy only if absent — never clobber an existing one)
