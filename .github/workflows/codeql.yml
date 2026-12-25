@@ -1,0 +1,45 @@
+name: codeql (reusable)
+
+# =============================================================================
+# Reusable SAST — GitHub CodeQL. Call from a repo's own .github/workflows/codeql.yml:
+#
+#   on: { push: {branches:[main]}, pull_request: {branches:[main]}, schedule: [{cron: "27 3 * * 1"}] }
+#   permissions: { contents: read, security-events: write, actions: read }
+#   jobs:
+#     codeql:
+#       uses: KanmegneTabouguie/.github/.github/workflows/codeql.yml@main
+#       with: { language: javascript-typescript }
+#
+# Free on public repos. Findings land on the repo's Security → Code scanning tab.
+# =============================================================================
+
+on:
+  workflow_call:
+    inputs:
+      language:
+        description: "CodeQL language: javascript-typescript | python | go | java-kotlin | ruby | csharp | c-cpp | swift"
+        type: string
+        default: javascript-typescript
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ inputs.language }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ inputs.language }}
+          queries: security-and-quality
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ inputs.language }}"

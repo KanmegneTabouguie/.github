@@ -80,6 +80,27 @@ Flip to target by editing `rulesets/main-protection.json` and re-running `script
 4. (Phase 1+) add the thin CI caller → `uses: KanmegneTabouguie/.github/.github/workflows/ci.yml@main`.
 5. `CONTRIBUTING.md` inherits from `.github` automatically (or override intentionally).
 
+## Phase 2 wiring (per repo)
+
+```yaml
+# .github/workflows/codeql.yml — SAST
+on: { push: {branches:[main]}, pull_request: {branches:[main]}, schedule: [{cron: "27 3 * * 1"}] }
+permissions: { contents: read, security-events: write, actions: read }
+jobs:
+  codeql:
+    uses: KanmegneTabouguie/.github/.github/workflows/codeql.yml@main
+    with: { language: javascript-typescript }   # or python / go / java-kotlin / ...
+```
+
+- **Dependabot:** copy `templates/dependabot.yml` → `.github/dependabot.yml`, trim to the repo's stack.
+- **SBOM + signing:** after the repo's CI pushes an image, add a job that calls `sbom-sign.yml` with the
+  image **digest** (keyless cosign via OIDC — needs `packages: write` + `id-token: write`).
+
+## Fast per-repo adoption
+
+`scripts/adopt.sh <local-clone>` copies the per-repo files (never clobbers) + applies the ruleset, then
+prints the CI/CodeQL wiring to add by hand. **Run one repo at a time, paced.**
+
 ## Rollout order (need-first)
 
 **Phase 0** (this) → **Phase 1** reusable CI → **Phase 2** SAST/deps/SBOM/sign → **Phase 3** IaC/Scorecard/DAST/DORA.

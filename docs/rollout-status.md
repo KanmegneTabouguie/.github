@@ -1,0 +1,44 @@
+# Golden-path rollout — status & tracker
+
+Living record of what's shipped and which repos have adopted it. Pair with `golden-path.md` (the standard).
+
+## Phase status
+
+| Phase | Scope | State |
+|---|---|---|
+| **0** | `.github` defaults · `pre-commit`+gitleaks · `.gitleaks.toml` · `SECURITY.md`/`CODEOWNERS` · branch ruleset (block force-push + deletion) | ✅ **done**, proven on `shared-infra` |
+| **1** | reusable `security-scan.yml` (gitleaks + Trivy fs/config) called by a thin per-repo CI job | ✅ **done**, green on `shared-infra` |
+| **2** | reusable `codeql.yml` (SAST) · `dependabot.yml` template · reusable `sbom-sign.yml` (syft + cosign) | 🟡 **built**; proving on `ktayl-iam` |
+| **3** | IaC scan enforce · OpenSSF Scorecard · DAST (ZAP) for web · DORA dashboard · SHA-pin actions | ⬜ not started |
+
+## What's in `.github` (the central definitions)
+
+- `security-scan.yml` — reusable: gitleaks (always blocks) + Trivy fs/config (report-only via `enforce-trivy`, ratchet).
+- `codeql.yml` — reusable SAST (input `language`, default `javascript-typescript`).
+- `sbom-sign.yml` — reusable: syft SBOM + cosign keyless sign/attest of a pushed image (wire at the build job).
+- `templates/dependabot.yml` — copy to `.github/dependabot.yml` per repo (npm/pip/gomod/docker + github-actions, weekly).
+- `.gitleaks.toml`, `.pre-commit-config.yaml`, `CODEOWNERS`, `SECURITY.md` — per-repo copies; `CONTRIBUTING.md` auto-propagates.
+- `scripts/apply-ruleset.sh`, `scripts/adopt.sh` — paced per-repo adoption.
+
+## Adoption tracker (per repo)
+
+Legend: ruleset = branch protection · PC = pre-commit+gitleaks files · SEC = CI security job · CQL = CodeQL · DEP = dependabot · SBOM = sign/SBOM.
+
+| Repo | ruleset | PC | SEC | CQL | DEP | SBOM |
+|---|---|---|---|---|---|---|
+| `shared-infra` | ✅ | ✅ | ✅ | — (infra) | ⬜ | — (no image) |
+| `ktayl-iam` | 🟡 | 🟡 | 🟡 | 🟡 | ✅ (pre-existing) | ⬜ (wire at image build) |
+| *(others — paced batches via `scripts/adopt.sh`)* | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+
+## Lessons baked into the standard (from the reference runs)
+
+1. **Pin action versions correctly** — a bad tag (`trivy-action@0.28.0`) fails the job, not a real finding; use `@v0.36.0`.
+2. **Brownfield ratchet** — Trivy vuln/misconfig is **report-only by default**; secrets (gitleaks) **always block**. Adoption never turns an existing repo's CI red on day one.
+3. **`.gitleaks.toml` allowlist** — SOPS ciphertext, `.env.example`, vendored code (`odoo/extra-addons/`), lockfiles are false-positive classes; allowlist them tightly (a vendored OIDC addon's test fixtures tripped the first full-history scan).
+4. **SECURITY.md is copied, not propagated** on a user account (only `CONTRIBUTING.md` propagated).
+
+## Pacing (anti-burst — MANDATORY)
+
+Fan-out is done in **small paced batches** (a few repos, spread over time), never a rapid sweep of
+pushes/PRs/merges across many repos — that pattern previously triggered a GitHub account suspension.
+Use `scripts/adopt.sh <owner/repo>` one repo at a time and leave real gaps between batches.
