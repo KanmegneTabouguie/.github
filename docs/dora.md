@@ -15,36 +15,56 @@ surfaced in **Grafana Cloud** (the same managed stack the platform already uses 
 Every value is already observable — the health-gated `deploy.yml` + `remote-deploy.sh` emit success/
 failure/rollback, and the commit SHA is the deployed ref (lead time needs no extra instrumentation).
 
-## Two ways to get it into Grafana (pick per need)
+## Chosen path — OTLP → Mimir (no GitHub datasource, no PAT)
 
-**A. Query GitHub directly (recommended first — zero new pipeline).**
-Install the **`grafana-github-datasource`** plugin in Grafana Cloud + a read-only fine-grained PAT
-(Actions: read, Deployments: read). Panels query `Workflows` / `Workflow runs` / `Deployments` and
-compute the 4 keys with transformations. No code in the repos. Start here.
+Reuses the **OTLP push token the platform already has** — no `grafana-github-datasource` plugin, no
+GitHub PAT. The only Grafana API token needed is for the one-time **dashboard import** (the same
+`GRAFANA_TOKEN` service-account token used by `grafana-alerts/apply.sh`).
 
-**B. Push events as OTLP (sovereign, when A isn't enough).**
-Add a tiny step at the end of `deploy.yml` that emits an OTLP metric
-(`dora.deployment{repo,env,result}` + `dora.lead_time_seconds`) to the existing
-`GRAFANA_CLOUD_OTLP_ENDPOINT` — reuses the shared collector; no GitHub datasource needed. More control,
-but needs the OTLP creds as a repo secret + a small emit script. Build only if A's GitHub rate limits or
-granularity become a problem (need-first).
+```
+deploy.yml  ──(on finish)──►  dora-emit.yml (reusable)  ──OTLP──►  Grafana Cloud → Mimir
+                              emits delta counters/gauges           dora_deployments_total{repo,env,result}
+                              via GRAFANA_CLOUD_OTLP_TOKEN           dora_lead_time_seconds{repo,env}
+                                                                            │
+                           dashboards/dora.json (PromQL on grafanacloud-prom) ◄── import via apply.sh (GRAFANA_TOKEN)
+```
 
-## Prerequisites (option A)
+### The pieces (built)
 
-1. Grafana Cloud → **Connections → Add plugin → GitHub** (`grafana-github-datasource`).
-2. Create the datasource with a fine-grained PAT (org/user: Actions read, Deployments read, Contents read).
-3. Import `dashboards/dora.json` (scaffold below), point its `${github}` datasource variable at the plugin.
+- **`.github/workflows/dora-emit.yml`** — reusable; called at the end of a deploy with `result` + `sha`,
+  emits `dora_deployments_total` (delta counter) + `dora_lead_time_seconds` (commit→deploy) over OTLP.
+- **`dashboards/dora.json`** — 4 DORA panels (frequency / lead time / change-failure-rate / result split)
+  + per-repo table, PromQL on the Mimir datasource (`grafanacloud-prom`).
+- **`shared-infra/deploy/grafana-dora/apply.sh`** — imports the dashboard via the Grafana API.
 
-## The dashboard
+### Wire it into a deploy (per repo)
 
-A starter scaffold lives at **`dashboards/dora.json`** — 4 stat/time-series panels (one per key) plus a
-per-repo breakdown table. It's a *skeleton*: wire the queries to your GitHub datasource and adjust the repo
-filter. Keep it in Grafana Cloud alongside the existing telemetry dashboards.
+Add a trailing job to the repo's `deploy.yml` + the two OTLP secrets (`GRAFANA_CLOUD_OTLP_ENDPOINT`,
+`GRAFANA_CLOUD_OTLP_TOKEN`):
 
-> **Cost note:** both options ride the **free** Grafana Cloud tier (same as app telemetry). Option A adds
-> no series; option B adds a handful of low-cardinality metrics. Watch the 10k-series cap as usual.
+```yaml
+  dora:
+    needs: [deploy]
+    if: always()
+    uses: KanmegneTabouguie/.github/.github/workflows/dora-emit.yml@main
+    with: { result: ${{ needs.deploy.result }}, sha: ${{ github.sha }} }
+    secrets:
+      otlp-endpoint: ${{ secrets.GRAFANA_CLOUD_OTLP_ENDPOINT }}
+      otlp-token:    ${{ secrets.GRAFANA_CLOUD_OTLP_TOKEN }}
+```
+
+### Import the dashboard (one command, no UI)
+
+```bash
+GRAFANA_URL=https://kanmegnea.grafana.net GRAFANA_TOKEN=glsa_… \
+  bash shared-infra/deploy/grafana-dora/apply.sh
+```
+
+> **Cost:** a handful of low-cardinality series on the **free** Grafana Cloud tier (watch the 10k cap).
 
 ## Status
 
-**Designed + scaffolded (this is the blueprint).** The live dashboard = install the datasource (A) + import
-the JSON — a one-time Grafana setup, not a code change. The OTLP emit (B) is the deferred upgrade.
+**Built (OTLP→Mimir).** Remaining = (1) **import the dashboard** — needs your `GRAFANA_TOKEN` (run
+`apply.sh`); (2) **wire `dora-emit` into each deploying repo** + its OTLP secrets so data flows. Data
+accrues forward (no backfill). The GitHub-datasource variant stays documented as the alt if history is
+needed later.

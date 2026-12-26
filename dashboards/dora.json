@@ -1,5 +1,5 @@
 {
-  "__comment": "DORA scaffold for Grafana Cloud. Import, then set the ${github} datasource variable to the grafana-github-datasource plugin and wire each panel's query (Workflow runs / Deployments). See docs/dora.md.",
+  "__comment": "DORA dashboard (OTLP→Mimir path). Queries metrics emitted by dora-emit.yml via the existing Prometheus/Mimir datasource. Import with deploy/grafana-dora/apply.sh (needs GRAFANA_TOKEN). See docs/dora.md.",
   "title": "DORA — delivery performance",
   "tags": ["dora", "golden-path"],
   "timezone": "browser",
@@ -9,62 +9,76 @@
   "templating": {
     "list": [
       {
-        "name": "github",
+        "name": "datasource",
         "type": "datasource",
-        "query": "grafana-github-datasource",
-        "label": "GitHub datasource",
+        "query": "prometheus",
+        "label": "Prometheus/Mimir datasource",
         "current": {}
       },
       {
         "name": "repo",
-        "type": "textbox",
-        "label": "Repo (owner/name)",
-        "current": { "text": "KanmegneTabouguie/ktayl-iam", "value": "KanmegneTabouguie/ktayl-iam" }
+        "type": "query",
+        "datasource": "${datasource}",
+        "query": "label_values(dora_deployments_total, repo)",
+        "includeAll": true,
+        "multi": true,
+        "label": "Repo"
       }
     ]
   },
   "panels": [
     {
       "id": 1,
-      "title": "Deployment frequency (successful prod deploys)",
+      "title": "Deployment frequency (prod, 7d rolling)",
       "type": "timeseries",
-      "datasource": "${github}",
+      "datasource": "${datasource}",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "description": "Count of successful 'Deploy (prod)' workflow runs on main. Query: Workflow runs, filter workflow='Deploy (prod)', conclusion=success, group by day."
+      "targets": [
+        { "refId": "A", "expr": "sum by (repo) (increase(dora_deployments_total{result=\"success\", repo=~\"$repo\"}[7d]))" }
+      ]
     },
     {
       "id": 2,
-      "title": "Lead time for changes (commit → prod, median)",
+      "title": "Lead time for changes (median, s)",
       "type": "stat",
-      "datasource": "${github}",
+      "datasource": "${datasource}",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "description": "deploy.finished_at − commit.authored_at for the deployed SHA. Transform: join deployment ↔ commit, median."
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [
+        { "refId": "A", "expr": "quantile(0.5, dora_lead_time_seconds{repo=~\"$repo\"})" }
+      ]
     },
     {
       "id": 3,
       "title": "Change failure rate",
       "type": "stat",
-      "datasource": "${github}",
+      "datasource": "${datasource}",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-      "fieldConfig": { "defaults": { "unit": "percent" } },
-      "description": "failed+rolled-back 'Deploy (prod)' runs ÷ total. Query: Workflow runs, ratio of conclusion=failure to all."
+      "fieldConfig": { "defaults": { "unit": "percentunit", "max": 1 } },
+      "targets": [
+        { "refId": "A", "expr": "sum(increase(dora_deployments_total{result=\"failure\", repo=~\"$repo\"}[30d])) / clamp_min(sum(increase(dora_deployments_total{repo=~\"$repo\"}[30d])), 1)" }
+      ]
     },
     {
       "id": 4,
-      "title": "MTTR (failed deploy → next success)",
-      "type": "stat",
-      "datasource": "${github}",
+      "title": "Deploys by result (30d)",
+      "type": "piechart",
+      "datasource": "${datasource}",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-      "fieldConfig": { "defaults": { "unit": "s" } },
-      "description": "Mean gap between a failed 'Deploy (prod)' and the following success. Transform over the runs timeline."
+      "targets": [
+        { "refId": "A", "expr": "sum by (result) (increase(dora_deployments_total{repo=~\"$repo\"}[30d]))" }
+      ]
     },
     {
       "id": 5,
       "title": "Per-repo breakdown",
       "type": "table",
-      "datasource": "${github}",
+      "datasource": "${datasource}",
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
-      "description": "Deploy count / failure rate / median lead time per repo (iterate the ${repo} list)."
+      "targets": [
+        { "refId": "A", "expr": "sum by (repo) (increase(dora_deployments_total[30d]))", "format": "table", "instant": true }
+      ],
+      "description": "MTTR note: derive from the failure→next-success gap over the dora_deployments_total timeline (add a panel once enough data accrues)."
     }
   ]
 }

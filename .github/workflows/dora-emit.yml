@@ -1,0 +1,88 @@
+name: dora-emit (reusable)
+
+# =============================================================================
+# Emits DORA signals as OTLP metrics to Grafana Cloud (→ Mimir) — reuses the OTLP push token the
+# platform already has (no Grafana API token, no GitHub datasource/PAT). Call at the END of a deploy:
+#
+#   jobs:
+#     dora:
+#       needs: [deploy]
+#       if: always()
+#       uses: KanmegneTabouguie/.github/.github/workflows/dora-emit.yml@main
+#       with:
+#         result: ${{ needs.deploy.result }}      # success | failure | cancelled
+#         sha: ${{ github.sha }}
+#       secrets:
+#         otlp-endpoint: ${{ secrets.GRAFANA_CLOUD_OTLP_ENDPOINT }}
+#         otlp-token:    ${{ secrets.GRAFANA_CLOUD_OTLP_TOKEN }}
+#
+# Metrics (delta temporality → Mimir counters/gauges):
+#   dora_deployments_total{repo,environment,result}   — deploy frequency + change-failure-rate
+#   dora_lead_time_seconds{repo,environment}          — commit.authored → deploy finish
+# =============================================================================
+
+on:
+  workflow_call:
+    inputs:
+      result:
+        description: "Deploy job result: success | failure | cancelled"
+        type: string
+        required: true
+      environment:
+        type: string
+        default: prod
+      sha:
+        description: "Deployed commit SHA (for lead-time)"
+        type: string
+        required: true
+    secrets:
+      otlp-endpoint:
+        required: true
+      otlp-token:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  emit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Emit DORA OTLP metrics
+        env:
+          OTLP: ${{ secrets.otlp-endpoint }}
+          TOKEN: ${{ secrets.otlp-token }}
+          RESULT: ${{ inputs.result }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          SHA: ${{ inputs.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          now_ns=$(( $(date +%s) * 1000000000 ))
+          commit_iso=$(gh api "repos/${REPO}/commits/${SHA}" -q '.commit.committer.date' 2>/dev/null || echo "")
+          lead=0
+          if [ -n "$commit_iso" ]; then
+            commit_ts=$(date -u -d "$commit_iso" +%s 2>/dev/null || echo "")
+            [ -n "$commit_ts" ] && lead=$(( $(date -u +%s) - commit_ts ))
+          fi
+          # normalise result to success|failure for the change-failure-rate
+          res="failure"; [ "$RESULT" = "success" ] && res="success"
+          cat > payload.json <<JSON
+          {"resourceMetrics":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"dora"}}]},
+          "scopeMetrics":[{"metrics":[
+            {"name":"dora_deployments_total","unit":"1","sum":{"aggregationTemporality":1,"isMonotonic":true,"dataPoints":[
+              {"asInt":"1","timeUnixNano":"${now_ns}","attributes":[
+                {"key":"repo","value":{"stringValue":"${REPO}"}},
+                {"key":"environment","value":{"stringValue":"${ENVIRONMENT}"}},
+                {"key":"result","value":{"stringValue":"${res}"}}]}]}},
+            {"name":"dora_lead_time_seconds","unit":"s","gauge":{"dataPoints":[
+              {"asDouble":${lead},"timeUnixNano":"${now_ns}","attributes":[
+                {"key":"repo","value":{"stringValue":"${REPO}"}},
+                {"key":"environment","value":{"stringValue":"${ENVIRONMENT}"}}]}]}}
+          ]}]}]}
+          JSON
+          code=$(curl -sS -o /tmp/resp -w '%{http_code}' -X POST "${OTLP%/}/v1/metrics" \
+            -H "Authorization: Basic ${TOKEN}" -H "Content-Type: application/json" --data @payload.json)
+          echo "OTLP /v1/metrics → HTTP ${code} (result=${res}, lead=${lead}s)"
+          [ "$code" = "200" ] || { cat /tmp/resp; exit 1; }
