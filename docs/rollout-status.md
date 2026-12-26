@@ -9,7 +9,7 @@ Living record of what's shipped and which repos have adopted it. Pair with `gold
 | **0** | `.github` defaults · `pre-commit`+gitleaks · `.gitleaks.toml` · `SECURITY.md`/`CODEOWNERS` · branch ruleset (block force-push + deletion) | ✅ **done**, proven on `shared-infra` |
 | **1** | reusable `security-scan.yml` (gitleaks + Trivy fs/config) called by a thin per-repo CI job | ✅ **done**, green on `shared-infra` |
 | **2** | reusable `codeql.yml` (SAST) · `dependabot.yml` template · reusable `sbom-sign.yml` (syft + cosign) | 🟡 **built**; proving on `ktayl-iam` |
-| **3** | OpenSSF Scorecard · DAST (ZAP) for web · DORA dashboard · SHA-pin actions | 🟡 **built** — `scorecard.yml` + `dast-zap.yml` reusable, all central workflows SHA-pinned, DORA designed + scaffolded (`docs/dora.md` + `dashboards/dora.json`); proving Scorecard on `shared-infra` |
+| **3** | OpenSSF Scorecard · DAST (ZAP) for web · DORA dashboard · SHA-pin actions | 🟢 **mostly done** — Scorecard proven (shared-infra) · **DAST proven green on `Portfolio`→kanmegne.com** (0 FAIL / 9 report-only WARN, writes a ZAP issue; zaproxy `v0.15.0`) · all central workflows SHA-pinned (codeql v4) · **DORA = designed + scaffolded, blocked on the Grafana SA token** (not stored in-repo; only input needed) |
 
 ## What's in `.github` (the central definitions)
 
