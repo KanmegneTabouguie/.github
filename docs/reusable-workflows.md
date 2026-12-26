@@ -1,0 +1,108 @@
+# Reusable workflow catalog
+
+Every reusable (`workflow_call`) workflow lives **once** here in `KanmegneTabouguie/.github` and is
+consumed by a thin per-repo **caller**. Fix the logic here → every repo inherits it. All actions inside
+are **SHA-pinned**. Copy the caller snippet verbatim; adjust inputs.
+
+> **The permissions rule (bit everyone trips on):** a caller **cannot exceed its own** top-level
+> `permissions:`. The reusable declares what it needs; the **caller must grant at least that**, or the run
+> fails at startup. Each entry below lists the permissions the caller must set.
+
+---
+
+## `security-scan.yml` — DevSecOps backbone (every repo)
+
+gitleaks (secret scan, **always blocks**) + Trivy filesystem + Trivy config/IaC (**report-only** by
+default — the brownfield ratchet).
+
+```yaml
+jobs:
+  security:
+    uses: KanmegneTabouguie/.github/.github/workflows/security-scan.yml@main
+    # with: { enforce-trivy: true }   # flip to block on vuln/misconfig once triaged
+```
+- **Inputs:** `trivy-severity` (default `CRITICAL,HIGH`), `enforce-trivy` (default `false`).
+- **Caller permissions:** none beyond default (`contents: read`).
+- **Needs in-repo:** a `.gitleaks.toml` at the root (allowlists SOPS/vendored/lockfiles).
+
+## `codeql.yml` — SAST (repos with app source)
+
+```yaml
+on: { push: {branches:[main]}, pull_request: {branches:[main]}, schedule: [{cron: "27 3 * * 1"}] }
+permissions: { contents: read, security-events: write, actions: read }   # REQUIRED on the caller
+jobs:
+  codeql:
+    uses: KanmegneTabouguie/.github/.github/workflows/codeql.yml@main
+    with: { language: javascript-typescript }   # python | go | java-kotlin | ruby | csharp | c-cpp | swift
+```
+- **Inputs:** `language` (default `javascript-typescript`).
+- **Caller permissions:** `security-events: write` + `actions: read` (mandatory).
+
+## `sbom-sign.yml` — supply chain (repos that build an image)
+
+syft SBOM + cosign keyless sign/attest of a pushed image **by digest**.
+```yaml
+jobs:
+  supply-chain:
+    needs: build                     # the job that pushed the image + output its digest
+    uses: KanmegneTabouguie/.github/.github/workflows/sbom-sign.yml@main
+    with:
+      image: ghcr.io/kanmegnetabouguie/<name>@${{ needs.build.outputs.digest }}
+```
+- **Inputs:** `image` (full ref **by digest**, required).
+- **Caller permissions:** `packages: write` + `id-token: write` + `contents: read`.
+- **Note:** if the repo already signs inline (like `ktayl-iam`), just add syft + `cosign attest` to that
+  job instead of calling this — don't double-sign.
+
+## `scorecard.yml` — OpenSSF Scorecard (supply-chain posture)
+
+```yaml
+on: { branch_protection_rule: , schedule: [{cron: "19 4 * * 1"}], push: {branches:[main]} }
+permissions: { contents: read, security-events: write, id-token: write }   # REQUIRED on the caller
+jobs:
+  scorecard:
+    uses: KanmegneTabouguie/.github/.github/workflows/scorecard.yml@main
+```
+- **Caller permissions:** `security-events: write` + `id-token: write` (a `contents:read`-only caller → `startup_failure`).
+
+## `dast-zap.yml` — DAST (web apps with a reachable public URL)
+
+OWASP ZAP baseline (passive) against a running site. Report-only by default; writes a ZAP report issue.
+```yaml
+on: { workflow_dispatch: , schedule: [{cron: "41 5 * * 1"}] }
+permissions: { contents: read, issues: write }   # issues: write for the ZAP report issue
+jobs:
+  dast:
+    uses: KanmegneTabouguie/.github/.github/workflows/dast-zap.yml@main
+    with: { target-url: https://your-public-app }
+    # with: { fail-on-findings: true }   # enforce once clean
+```
+- **Inputs:** `target-url` (required), `fail-on-findings` (default `false`).
+- **Target must be reachable** from the runner (no Cloudflare Access / login wall) and **owned by you**.
+
+## `dora-emit.yml` — DORA metrics (repos that deploy)
+
+Emits `dora_deployment{result}` + `dora_lead_time_seconds` via OTLP → Mimir, at the end of a deploy.
+```yaml
+jobs:
+  dora:
+    needs: [deploy]
+    if: always()
+    uses: KanmegneTabouguie/.github/.github/workflows/dora-emit.yml@main
+    with: { result: ${{ needs.deploy.result }}, sha: ${{ github.sha }} }
+    secrets:
+      otlp-endpoint: ${{ secrets.GRAFANA_CLOUD_OTLP_ENDPOINT }}
+      otlp-token:    ${{ secrets.GRAFANA_CLOUD_OTLP_TOKEN }}
+```
+- **Inputs:** `result` (required), `sha` (required), `environment` (default `prod`).
+- **Secrets:** `otlp-endpoint`, `otlp-token` (set the two `GRAFANA_CLOUD_OTLP_*` as repo secrets).
+- **Dashboard:** `shared-infra/deploy/grafana-dora/apply.sh` (imports `dashboards/dora.json`).
+
+---
+
+## Pinning & upkeep
+
+- Actions are **SHA-pinned** (`# vX` comment kept for readability). Bump via the SHA, not the tag.
+- `codeql-action` is on **v4** (v3 deprecated Dec 2026).
+- When you change a reusable workflow, every caller picks it up on its next run (that's the point) — so
+  test the change on one reference repo first.
