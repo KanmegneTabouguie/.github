@@ -16,8 +16,9 @@ name: dora-emit (reusable)
 #         otlp-endpoint: ${{ secrets.GRAFANA_CLOUD_OTLP_ENDPOINT }}
 #         otlp-token:    ${{ secrets.GRAFANA_CLOUD_OTLP_TOKEN }}
 #
-# Metrics (delta temporality → Mimir counters/gauges):
-#   dora_deployments_total{repo,environment,result}   — deploy frequency + change-failure-rate
+# Metrics (GAUGE event-markers → Mimir; delta counters are rejected by the OTLP gateway, so each
+# deploy is a gauge=1 sample counted with count_over_time in PromQL):
+#   dora_deployment{repo,environment,result}=1        — deploy frequency + change-failure-rate
 #   dora_lead_time_seconds{repo,environment}          — commit.authored → deploy finish
 # =============================================================================
 
@@ -71,8 +72,8 @@ jobs:
           cat > payload.json <<JSON
           {"resourceMetrics":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"dora"}}]},
           "scopeMetrics":[{"metrics":[
-            {"name":"dora_deployments_total","unit":"1","sum":{"aggregationTemporality":1,"isMonotonic":true,"dataPoints":[
-              {"asInt":"1","timeUnixNano":"${now_ns}","attributes":[
+            {"name":"dora_deployment","unit":"1","gauge":{"dataPoints":[
+              {"asDouble":1,"timeUnixNano":"${now_ns}","attributes":[
                 {"key":"repo","value":{"stringValue":"${REPO}"}},
                 {"key":"environment","value":{"stringValue":"${ENVIRONMENT}"}},
                 {"key":"result","value":{"stringValue":"${res}"}}]}]}},
