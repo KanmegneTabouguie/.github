@@ -9,7 +9,7 @@ Living record of what's shipped and which repos have adopted it. Pair with `gold
 | **0** | `.github` defaults · `pre-commit`+gitleaks · `.gitleaks.toml` · `SECURITY.md`/`CODEOWNERS` · branch ruleset (block force-push + deletion) | ✅ **done**, proven on `shared-infra` |
 | **1** | reusable `security-scan.yml` (gitleaks + Trivy fs/config) called by a thin per-repo CI job | ✅ **done**, green on `shared-infra` |
 | **2** | reusable `codeql.yml` (SAST) · `dependabot.yml` template · reusable `sbom-sign.yml` (syft + cosign) | 🟡 **built**; proving on `ktayl-iam` |
-| **3** | OpenSSF Scorecard · DAST (ZAP) for web · DORA dashboard · SHA-pin actions | 🟢 **mostly done** — Scorecard proven (shared-infra) · **DAST proven green on `Portfolio`→kanmegne.com** (0 FAIL / 9 report-only WARN, writes a ZAP issue; zaproxy `v0.15.0`) · all central workflows SHA-pinned (codeql v4) · **DORA = designed + scaffolded, blocked on the Grafana SA token** (not stored in-repo; only input needed) |
+| **3** | OpenSSF Scorecard · DAST (ZAP) for web · DORA dashboard · SHA-pin actions | ✅ **DONE** — Scorecard proven (shared-infra) · **DAST proven** (`Portfolio`→kanmegne.com: 0 FAIL / 9 WARN, ZAP issue) · all central workflows SHA-pinned (codeql v4) · **DORA live**: dashboard imported (`kanmegnea.grafana.net/d/a8ng9l`), `dora-emit` wired into `langfuse-selfhost` + `ktayl-iam` deploys, **emit proven** (langfuse: `HTTP 200 result=success lead=63s`); `GRAFANA_TOKEN` in SOPS |
 
 ## What's in `.github` (the central definitions)
 
@@ -28,11 +28,13 @@ Living record of what's shipped and which repos have adopted it. Pair with `gold
 
 Legend: ruleset = branch protection · PC = pre-commit+gitleaks files · SEC = CI security job · CQL = CodeQL · DEP = dependabot · SBOM = sign/SBOM.
 
-| Repo | ruleset | PC | SEC | CQL | DEP | SBOM |
-|---|---|---|---|---|---|---|
-| `shared-infra` | ✅ | ✅ | ✅ | — (infra) | ⬜ | — (no image) |
-| `ktayl-iam` | 🟡 | 🟡 | 🟡 | 🟡 | ✅ (pre-existing) | ⬜ (wire at image build) |
-| *(others — paced batches via `scripts/adopt.sh`)* | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| Repo | ruleset | PC | SEC | CQL | DEP | SBOM | Notes |
+|---|---|---|---|---|---|---|---|
+| `shared-infra` | ✅ | ✅ | ✅ | — (infra) | ⬜ | — (no image) | Scorecard ✅ |
+| `ktayl-iam` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (live) | DORA emit wired ✅ |
+| `langfuse-selfhost` | ✅ | ✅ | ✅ | — (config) | ✅ | — (upstream img) | DORA emit proven ✅ |
+| `Portfolio` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | — | DAST ✅ (kanmegne.com) |
+| *(others — paced batches via `scripts/adopt.sh`)* | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | |
 
 ## Lessons baked into the standard (from the reference runs)
 
