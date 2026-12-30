@@ -1,0 +1,53 @@
+name: release-please (reusable)
+
+# =============================================================================
+# Automated releases — conventional commits on main → a "release PR" that bumps the version +
+# CHANGELOG; merging it creates the git TAG + GitHub Release. Standard across all repos.
+# Call from a repo's own .github/workflows/release.yml:
+#
+#   on: { push: { branches: [main] } }
+#   permissions: { contents: write, pull-requests: write }
+#   jobs:
+#     release:
+#       uses: KanmegneTabouguie/.github/.github/workflows/release-please.yml@main
+#
+# The repo provides release-please-config.json + .release-please-manifest.json (templates in
+# KanmegneTabouguie/.github/templates/). release-type lives in the config (node bumps package.json;
+# simple uses version.txt; also go/python/…). Outputs are exposed so a build can dual-tag an image
+# with the SemVer (see notes).
+# =============================================================================
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        type: string
+        default: .release-please-manifest.json
+    outputs:
+      release_created:
+        description: "true when a release was just cut (tag + GitHub Release)"
+        value: ${{ jobs.release-please.outputs.release_created }}
+      tag_name:
+        description: "the new tag, e.g. v1.2.0 (empty when only a release PR was updated)"
+        value: ${{ jobs.release-please.outputs.tag_name }}
+
+permissions:
+  contents: write        # create tags + releases + release-PR commits
+  pull-requests: write   # open/update the release PR
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name:        ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071  # v4
+        with:
+          token: ${{ github.token }}
+          config-file:   ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}

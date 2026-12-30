@@ -1,0 +1,12 @@
+{
+  "__comment": "COPY to the repo root as release-please-config.json. Set package-name to the repo name and release-type to the stack (node = bumps package.json; simple = version.txt; also go, python, rust, …). Multi-package monorepo = add more keys besides '.'.",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "CHANGE_ME",
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true
+    }
+  }
+}

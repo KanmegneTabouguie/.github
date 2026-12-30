@@ -26,6 +26,11 @@ if [ ! -e "$REPO_DIR/.github/dependabot.yml" ]; then
   echo "  +  .github/dependabot.yml (TRIM to the repo's stack before committing)"
 else echo "  ·  .github/dependabot.yml exists — left as-is"; fi
 
+# release-please config (set package-name + release-type before committing)
+for f in release-please-config.json .release-please-manifest.json; do
+  if [ -e "$REPO_DIR/$f" ]; then echo "  ·  $f exists — left as-is"; else cp "$HERE/templates/$f" "$REPO_DIR/$f"; echo "  +  $f (set package-name + release-type)"; fi
+done
+
 # 2) branch-protection ruleset (idempotent)
 "$HERE/scripts/apply-ruleset.sh" "$OWNER_REPO"
 
@@ -37,6 +42,8 @@ NEXT (do by hand, paced):
         security:
           uses: KanmegneTabouguie/.github/.github/workflows/security-scan.yml@main
   • (SAST) add .github/workflows/codeql.yml calling codeql.yml with the repo's language
+  • add .github/workflows/release.yml calling release-please.yml (permissions: contents+pull-requests write)
+    after setting package-name + release-type in release-please-config.json
   • pre-commit install && pre-commit run --all-files
   • review the diff, then ONE commit + push. Pause before the next repo.
 EOF

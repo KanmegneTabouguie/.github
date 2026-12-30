@@ -31,7 +31,8 @@ pre-commit (secret/format/lint)
 |---|---|---|
 | Secret scan (local) | **gitleaks** (pre-commit) | 0 |
 | Hygiene (local) | pre-commit-hooks (yaml, large-files, EOF, private-key) | 0 |
-| Commit convention | conventional-pre-commit + `release-please` | 0 |
+| Commit convention | conventional-pre-commit (feeds release-please) | 0 |
+| Automated releases + SemVer tags | **`release-please.yml`** (reusable) + `release-please-config.json`/`.release-please-manifest.json` → release PR → tag + GitHub Release | 1 |
 | Branch protection | repo **ruleset** (`rulesets/main-protection.json`) | 0 |
 | Lint/format/types | per-language (ruff/eslint/gofmt/tsc) | 1 |
 | Unit + coverage | pytest/vitest/go test | 1 |

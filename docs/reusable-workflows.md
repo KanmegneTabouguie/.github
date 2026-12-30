@@ -98,6 +98,26 @@ jobs:
 - **Secrets:** `otlp-endpoint`, `otlp-token` (set the two `GRAFANA_CLOUD_OTLP_*` as repo secrets).
 - **Dashboard:** `shared-infra/deploy/grafana-dora/apply.sh` (imports `dashboards/dora.json`).
 
+## `release-please.yml` — automated releases + SemVer tags (every repo)
+
+Conventional commits on `main` → a **release PR** (bumps version + CHANGELOG); merging it creates the
+**git tag + GitHub Release**. The standard so every repo has versioned releases, not ad-hoc tags.
+
+```yaml
+on: { push: { branches: [main] } }
+permissions: { contents: write, pull-requests: write }   # REQUIRED on the caller
+jobs:
+  release:
+    uses: KanmegneTabouguie/.github/.github/workflows/release-please.yml@main
+```
+- **Caller permissions:** `contents: write` + `pull-requests: write` (mandatory — creates the PR, tag, release).
+- **Needs in-repo:** `release-please-config.json` + `.release-please-manifest.json` (templates in
+  `templates/`; set `package-name` + `release-type`: `node` bumps `package.json`, `simple` uses `version.txt`).
+- **Outputs:** `release_created` (bool) + `tag_name` (e.g. `v1.2.0`) — a build job can `needs: [release]`
+  and **dual-tag the image with the SemVer** when `release_created == 'true'` (optional enhancement).
+- **Caveat:** the release PR is created with `GITHUB_TOKEN`, so it won't itself trigger other workflows
+  (GitHub's by-design limit). If you need the release PR's own CI to run, pass a PAT instead.
+
 ---
 
 ## Pinning & upkeep

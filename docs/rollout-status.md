@@ -17,6 +17,7 @@ Living record of what's shipped and which repos have adopted it. Pair with `gold
 - `codeql.yml` — reusable SAST (input `language`, default `javascript-typescript`).
 - `sbom-sign.yml` — reusable: syft SBOM + cosign keyless sign/attest of a pushed image (wire at the build job).
 - `scorecard.yml` — reusable OpenSSF Scorecard (SARIF → Security tab).
+- `release-please.yml` — reusable automated releases + SemVer tags (+ `templates/release-please-config.json` + `.release-please-manifest.json`).
 - `dast-zap.yml` — reusable OWASP ZAP baseline for web apps (report-only via `fail-on-findings`).
 - `docs/dora.md` + `dashboards/dora.json` — DORA design + Grafana scaffold.
 - **All central reusable workflows pin their actions to a commit SHA** (supply-chain hardening).
