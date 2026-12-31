@@ -160,6 +160,36 @@ jobs:
   digest is unchanged → no re-sign needed (cosign signs by digest). Trigger on **`release: published`**
   (release-please publishes the Release), not on the build.
 
+## `release-sbom.yml` — attach SBOM to the GitHub Release (CRA)
+
+On release, generate an SPDX SBOM (of the image, or the repo filesystem) and upload it to the GitHub
+Release — "machine-readable SBOM stored with each release."
+
+```yaml
+on: { release: { types: [published] } }
+permissions: { contents: write, packages: read }
+jobs:
+  sbom:
+    uses: KanmegneTabouguie/.github/.github/workflows/release-sbom.yml@main
+    with: { image: ghcr.io/kanmegnetabouguie/<name>:${{ github.event.release.tag_name }} }   # optional
+```
+- **Inputs:** `image` (optional — empty = filesystem SBOM). **Caller permissions:** `contents: write` + `packages: read`.
+
+---
+
+## Standby catalogue — apply where/when needed (not blanket-applied)
+
+These are **ready but deliberately not applied everywhere** — pick them up per-repo or when a need appears:
+
+| Item | What / where | Apply |
+|---|---|---|
+| **Strict PR-gate** | `rulesets/main-protection-strict.json` (PR-required + linear history) | `scripts/apply-ruleset.sh <owner/repo> rulesets/main-protection-strict.json` — **product/app repos** (not direct-push infra repos) |
+| **`security.txt`** | `templates/security.txt` → `public/.well-known/security.txt` | **public web repos**, during fan-out |
+| **`.npmrc`** | `templates/.npmrc` (save-exact, registry pin) | **npm repos**, during fan-out |
+| **`release-sbom.yml`** | attach SBOM to the Release | repos that cut releases (wire the caller above) |
+| **Dependency-Track** | post-release SBOM→CVE monitoring — a **running service** | stand up when a shipped product needs continuous monitoring (SBOMs already produced) |
+| **CRA governance** | incident-reporting runbook · CE · technical docs | only when placing a product on the **EU market** (scope decision in `supply-chain.md`) |
+
 ---
 
 ## Pinning & upkeep
