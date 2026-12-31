@@ -189,6 +189,12 @@ These are **ready but deliberately not applied everywhere** — pick them up per
 | **`release-sbom.yml`** | attach SBOM to the Release | repos that cut releases (wire the caller above) |
 | **Dependency-Track** | post-release SBOM→CVE monitoring — a **running service** | stand up when a shipped product needs continuous monitoring (SBOMs already produced) |
 | **CRA governance** | incident-reporting runbook · CE · technical docs | only when placing a product on the **EU market** (scope decision in `supply-chain.md`) |
+| **Incident-response runbook** (shift-right) | documented detect→triage→contain→disclose process + owner | when a prod product has real users/data (folds into CRA reporting) |
+| **Runtime threat detection** (shift-right) | Falco/OSS or cloud runtime security on the host | need-first — only for a prod product that warrants it (today: observability + verify-before-deploy + rollback cover the baseline) |
+| **Remediation-time metric** (shift-right) | time-to-patch / MTTR-for-vulns alongside DORA | small DORA add; Dependabot gives it implicitly today |
+
+**Tiers:** adopt at the right scale — `adopt.sh --minimal` for scripts/non-prod vs full for products.
+See **[adoption-tiers.md](adoption-tiers.md)**.
 
 ---
 

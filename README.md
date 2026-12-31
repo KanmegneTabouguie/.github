@@ -16,7 +16,8 @@ pipeline/config; this repo just **defines** the standard and hosts the pieces th
 | `rulesets/main-protection.json` | branch-protection ruleset | **applied** per repo via `scripts/apply-ruleset.sh` |
 | `workflow-templates/` *(Phase 1+)* | reusable CI/CD/security **`workflow_call`** workflows | **called** by a ~10-line caller in each repo |
 | `docs/golden-path.md` | the full standard + phased rollout | read it |
-| `docs/reusable-workflows.md` | **catalog** — every reusable workflow + copy-paste caller + inputs/permissions | reuse it |
+| `docs/reusable-workflows.md` | **catalog** — every reusable workflow + copy-paste caller + inputs/permissions + standby items | reuse it |
+| `docs/adoption-tiers.md` | **minimal vs full** — scale the golden path to the code (scripts vs products) | pick a tier |
 | `docs/rollout-status.md` | phase status + per-repo adoption tracker + lessons | track it |
 | `docs/dora.md` | DORA pipeline (OTLP→Mimir) + dashboard | — |
 | `docs/supply-chain.md` | supply-chain coverage · SLSA level · continuous monitoring · CRA readiness | — |
