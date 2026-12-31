@@ -71,7 +71,7 @@ jobs:
     ...
 ```
 - **Inputs:** `image` (required), `identity-regexp` (default `^https://github.com/KanmegneTabouguie/`), `oidc-issuer`, `verify-provenance` (default `true`).
-- **Caller permissions:** `packages: read` + `id-token: read`.
+- **Caller permissions:** `packages: read` + `attestations: read`.
 
 ## `scorecard.yml` — OpenSSF Scorecard (supply-chain posture)
 
