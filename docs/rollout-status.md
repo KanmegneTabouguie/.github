@@ -15,7 +15,8 @@ Living record of what's shipped and which repos have adopted it. Pair with `gold
 
 - `security-scan.yml` — reusable: gitleaks (always blocks) + Trivy fs/config (report-only via `enforce-trivy`, ratchet).
 - `codeql.yml` — reusable SAST (input `language`, default `javascript-typescript`).
-- `sbom-sign.yml` — reusable: syft SBOM + cosign keyless sign/attest of a pushed image (wire at the build job).
+- `sbom-sign.yml` — reusable: syft SBOM + cosign sign/attest + **SLSA build provenance** of a pushed image (by digest).
+- `verify-image.yml` — reusable: cosign verify + SLSA provenance verify (fail-closed) → gates a deploy.
 - `scorecard.yml` — reusable OpenSSF Scorecard (SARIF → Security tab).
 - `release-please.yml` — reusable automated releases + SemVer tags (+ `templates/release-please-config.json` + `.release-please-manifest.json`).
 - `image-semver-tag.yml` — reusable: on release, alias the `:<sha>` image to `:1.2.0`/`:v1.2.0` (no rebuild).

@@ -19,6 +19,8 @@ pipeline/config; this repo just **defines** the standard and hosts the pieces th
 | `docs/reusable-workflows.md` | **catalog** — every reusable workflow + copy-paste caller + inputs/permissions | reuse it |
 | `docs/rollout-status.md` | phase status + per-repo adoption tracker + lessons | track it |
 | `docs/dora.md` | DORA pipeline (OTLP→Mimir) + dashboard | — |
+| `docs/supply-chain.md` | supply-chain coverage · SLSA level · continuous monitoring · CRA readiness | — |
+| `docs/dependency-policy.md` | typosquat / slopsquat / dependency-confusion controls | — |
 
 ## The rollout (need-first, phased)
 
