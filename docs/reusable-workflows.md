@@ -118,6 +118,29 @@ jobs:
 - **Caveat:** the release PR is created with `GITHUB_TOKEN`, so it won't itself trigger other workflows
   (GitHub's by-design limit). If you need the release PR's own CI to run, pass a PAT instead.
 
+## `image-semver-tag.yml` — SemVer dual-tagging (image repos, on release)
+
+Aliases an already-built `:<sha>` image to `:1.2.0` + `:v1.2.0` (+ floating `1` / `1.2`) **without
+rebuilding** (`buildx imagetools` copy by digest → cosign signature stays valid). Pairs with
+`release-please`.
+
+```yaml
+on: { release: { types: [published] } }
+permissions: { contents: read, packages: write }
+jobs:
+  semver-tag:
+    uses: KanmegneTabouguie/.github/.github/workflows/image-semver-tag.yml@main
+    with:
+      image: ghcr.io/kanmegnetabouguie/<name>
+      version: ${{ github.event.release.tag_name }}   # v1.2.0
+      source-tag: ${{ github.sha }}                    # the :<sha> image to alias (default: github.sha)
+```
+- **Inputs:** `image` (repo, no tag), `version` (SemVer ±`v`), `source-tag` (default `github.sha`), `also-floating` (default `true`).
+- **Caller permissions:** `packages: write`.
+- **Prereq:** the `:<source-tag>` image must already exist (CI built it on that commit). The source
+  digest is unchanged → no re-sign needed (cosign signs by digest). Trigger on **`release: published`**
+  (release-please publishes the Release), not on the build.
+
 ---
 
 ## Pinning & upkeep

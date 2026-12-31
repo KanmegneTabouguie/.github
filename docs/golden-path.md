@@ -33,6 +33,7 @@ pre-commit (secret/format/lint)
 | Hygiene (local) | pre-commit-hooks (yaml, large-files, EOF, private-key) | 0 |
 | Commit convention | conventional-pre-commit (feeds release-please) | 0 |
 | Automated releases + SemVer tags | **`release-please.yml`** (reusable) + `release-please-config.json`/`.release-please-manifest.json` → release PR → tag + GitHub Release | 1 |
+| Image SemVer dual-tagging | **`image-semver-tag.yml`** — on release, alias the `:<sha>` image to `:1.2.0`/`:v1.2.0` (no rebuild; digest+signature intact) | 2 (image repos) |
 | Branch protection | repo **ruleset** (`rulesets/main-protection.json`) | 0 |
 | Lint/format/types | per-language (ruff/eslint/gofmt/tsc) | 1 |
 | Unit + coverage | pytest/vitest/go test | 1 |
