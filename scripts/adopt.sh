@@ -34,6 +34,10 @@ done
 # 2) branch-protection ruleset (idempotent)
 "$HERE/scripts/apply-ruleset.sh" "$OWNER_REPO"
 
+# 3) Dependabot ALERTS + security updates (repo settings — the dependabot.yml only enables version PRs)
+gh api -X PUT "repos/${OWNER_REPO}/vulnerability-alerts"    >/dev/null 2>&1 && echo "  ✓ Dependabot alerts enabled"
+gh api -X PUT "repos/${OWNER_REPO}/automated-security-fixes" >/dev/null 2>&1 && echo "  ✓ Dependabot security updates enabled"
+
 cat <<EOF
 
 NEXT (do by hand, paced):
