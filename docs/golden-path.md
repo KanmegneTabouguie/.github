@@ -67,14 +67,18 @@ posture; DAST (`dast-zap.yml`) scans running web apps; DORA metrics → Grafana 
 - `deletion` — can't delete the default branch.
 - `non_fast_forward` — can't force-push `main`.
 
-**Target state (opt-in — adopt WITH the PR workflow in Phase 1; would change today's direct-push flow):**
-- `pull_request` (`required_approving_review_count: 0` for solo → PR required, self-merge OK) +
-  `require_code_owner_review` on sensitive paths.
-- `required_status_checks` — the reusable CI must pass before merge.
-- `required_signatures` — only once **all** commits are GPG-signed (some repos are currently unsigned).
-- `required_linear_history`.
-
-Flip to target by editing `rulesets/main-protection.json` and re-running `scripts/apply-ruleset.sh`.
+**Strict variant — `rulesets/main-protection-strict.json`** (PR required `required_approving_review_count: 0`
+for solo + `required_linear_history`, on top of the baseline):
+```bash
+scripts/apply-ruleset.sh <owner/repo> rulesets/main-protection-strict.json
+```
+- **Where to apply strict:** **product/app repos that already work via PRs** (ktayl-iam, Portfolio, the
+  AI-agent apps). Keep the **baseline** on infra/ops repos the operator **direct-pushes** (shared-infra,
+  `.github`) — strict there would break the direct-push flow.
+- **`required_status_checks`** (CI must pass before merge) — add **per-repo** in the ruleset (the check
+  names vary: e.g. `security / Secrets (gitleaks)`, `CodeQL`). Not in the shared JSON because contexts differ.
+- **`required_signatures`** — only where **all** commits are GPG-signed (some repos are unsigned today).
+- **`require_code_owner_review`** on sensitive paths — enable per-repo when a team exists (solo → N/A).
 
 ## Per-repo adoption checklist
 

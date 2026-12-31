@@ -1,0 +1,8 @@
+# RFC 9116 security.txt — COPY to each PUBLIC web app at /.well-known/security.txt
+# (Next.js: public/.well-known/security.txt · static site: .well-known/security.txt).
+# Machine-readable vuln-disclosure pointer (complements SECURITY.md). Keep Expires in the future.
+Contact: mailto:kanmegnea@gmail.com
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en, fr
+Policy: https://github.com/KanmegneTabouguie/.github/blob/main/SECURITY.md
+# Canonical: https://<your-host>/.well-known/security.txt   # set per site
