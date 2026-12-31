@@ -1,7 +1,8 @@
 name: sbom-sign (reusable)
 
 # =============================================================================
-# Reusable supply-chain: generate an SBOM (syft) + keyless-sign & attest a pushed image (cosign).
+# Reusable supply-chain: SBOM (syft) + keyless sign & SBOM-attest (cosign) + SLSA build provenance
+# (actions/attest-build-provenance) — all for a pushed image, by digest.
 # Call from the repo's CI AFTER the image is pushed to GHCR, passing the image ref by DIGEST:
 #
 #   jobs:
@@ -27,6 +28,7 @@ permissions:
   contents: read
   packages: write        # push the SBOM/signature to the registry
   id-token: write        # cosign keyless (OIDC)
+  attestations: write    # SLSA build provenance attestation
 
 jobs:
   sbom-sign:
@@ -48,3 +50,16 @@ jobs:
         run: cosign sign --yes "${{ inputs.image }}"
       - name: Attest the SBOM to the image
         run: cosign attest --yes --predicate sbom.spdx.json --type spdxjson "${{ inputs.image }}"
+      # --- SLSA build provenance (who/what/how built it) → pushed to the registry by digest ---
+      - name: Split image ref → name + digest
+        id: ref
+        run: |
+          IMG="${{ inputs.image }}"
+          echo "name=${IMG%@*}"  >> "$GITHUB_OUTPUT"   # ghcr.io/owner/name
+          echo "digest=${IMG#*@}" >> "$GITHUB_OUTPUT"   # sha256:...
+      - name: Attest SLSA build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-name: ${{ steps.ref.outputs.name }}
+          subject-digest: ${{ steps.ref.outputs.digest }}
+          push-to-registry: true

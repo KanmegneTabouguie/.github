@@ -40,7 +40,8 @@ jobs:
 
 ## `sbom-sign.yml` — supply chain (repos that build an image)
 
-syft SBOM + cosign keyless sign/attest of a pushed image **by digest**.
+syft SBOM + cosign keyless sign/SBOM-attest + **SLSA build provenance** (`attest-build-provenance`,
+pushed to the registry) — all for a pushed image **by digest**.
 ```yaml
 jobs:
   supply-chain:
@@ -50,7 +51,7 @@ jobs:
       image: ghcr.io/kanmegnetabouguie/<name>@${{ needs.build.outputs.digest }}
 ```
 - **Inputs:** `image` (full ref **by digest**, required).
-- **Caller permissions:** `packages: write` + `id-token: write` + `contents: read`.
+- **Caller permissions:** `packages: write` + `id-token: write` + `attestations: write` + `contents: read`.
 - **Note:** if the repo already signs inline (like `ktayl-iam`), just add syft + `cosign attest` to that
   job instead of calling this — don't double-sign.
 
