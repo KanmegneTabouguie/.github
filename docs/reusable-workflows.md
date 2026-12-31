@@ -55,6 +55,24 @@ jobs:
 - **Note:** if the repo already signs inline (like `ktayl-iam`), just add syft + `cosign attest` to that
   job instead of calling this — don't double-sign.
 
+## `verify-image.yml` — verify signature + provenance BEFORE deploy (the other half of signing)
+
+Keyless `cosign verify` (identity + issuer) + `gh attestation verify` (SLSA provenance). **Fail-closed** —
+gate a deploy on it so an unsigned/unverified image never ships. **Only for OUR images** (upstream/
+third-party images can't match our identity — don't gate those).
+
+```yaml
+jobs:
+  verify:
+    uses: KanmegneTabouguie/.github/.github/workflows/verify-image.yml@main
+    with: { image: ghcr.io/kanmegnetabouguie/<name>:${{ github.sha }} }
+  deploy:
+    needs: [verify]     # deploy runs ONLY if verify passed
+    ...
+```
+- **Inputs:** `image` (required), `identity-regexp` (default `^https://github.com/KanmegneTabouguie/`), `oidc-issuer`, `verify-provenance` (default `true`).
+- **Caller permissions:** `packages: read` + `id-token: read`.
+
 ## `scorecard.yml` — OpenSSF Scorecard (supply-chain posture)
 
 ```yaml

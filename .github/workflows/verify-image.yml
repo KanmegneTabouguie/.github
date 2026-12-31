@@ -1,0 +1,76 @@
+name: verify-image (reusable)
+
+# =============================================================================
+# Verify an image's signature (+ SLSA provenance) BEFORE deploying it — the other half of the
+# signing loop. Keyless cosign verify (identity + OIDC issuer) + `gh attestation verify` for the
+# SLSA provenance. FAIL-CLOSED: if the image isn't signed by our CI, the job fails → deploy is gated.
+#
+# Gate a deploy on it:
+#   jobs:
+#     verify:
+#       uses: KanmegneTabouguie/.github/.github/workflows/verify-image.yml@main
+#       with: { image: ghcr.io/kanmegnetabouguie/<name>:${{ github.sha }} }
+#     deploy:
+#       needs: [verify]            # deploy only runs if verify passed
+#       ...
+#
+# Only for OUR images (signed by our CI). Upstream/third-party images (e.g. langfuse) can't be
+# verified against our identity — don't gate those on this.
+# =============================================================================
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: "Image ref to verify (ghcr.io/owner/name:tag or @sha256:...)"
+        type: string
+        required: true
+      identity-regexp:
+        description: "Expected signer cert identity (the CI workflow ref) — regexp"
+        type: string
+        default: "^https://github.com/KanmegneTabouguie/"
+      oidc-issuer:
+        description: "Expected OIDC issuer"
+        type: string
+        default: "https://token.actions.githubusercontent.com"
+      verify-provenance:
+        description: "Also verify the SLSA build provenance attestation"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: read
+  id-token: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Install cosign
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac  # v3
+      - name: Verify signature (keyless) — FAIL-CLOSED
+        run: |
+          set -euo pipefail
+          echo "▶ cosign verify ${{ inputs.image }}"
+          cosign verify \
+            --certificate-identity-regexp "${{ inputs.identity-regexp }}" \
+            --certificate-oidc-issuer "${{ inputs.oidc-issuer }}" \
+            "${{ inputs.image }}" >/dev/null
+          echo "✅ signature verified"
+      - name: Verify SLSA provenance — FAIL-CLOSED
+        if: ${{ inputs.verify-provenance }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          echo "▶ gh attestation verify oci://${{ inputs.image }} --owner ${OWNER}"
+          gh attestation verify "oci://${{ inputs.image }}" --owner "${OWNER}"
+          echo "✅ SLSA provenance verified"
