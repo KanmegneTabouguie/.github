@@ -100,6 +100,29 @@ jobs:
 - **SBOM + signing:** after the repo's CI pushes an image, add a job that calls `sbom-sign.yml` with the
   image **digest** (keyless cosign via OIDC — needs `packages: write` + `id-token: write`).
 
+## Release & image versioning flow (how it closes the loop)
+
+Releases and image tags are tied together so a published version is reflected on the container:
+
+```
+feat/fix commit on main
+   → release-please (release-please.yml) opens a RELEASE PR (bumps version + CHANGELOG)
+   → merge the release PR
+   → git tag vX.Y.Z + GitHub Release published      ──(event: release: published)──┐
+                                                                                    ▼
+   (CI already built ghcr …:<sha> for that commit)   image-semver-tag.yml aliases it to
+                                                      :X.Y.Z  :vX.Y.Z  :X  :X.Y   (no rebuild)
+```
+
+- **Before:** an image carries only `:<sha>` (+ `:latest`) → "No releases published", bare SHA package.
+- **After:** merging a release PR gives a **GitHub Release + git tag**, and the **same image** (same
+  digest, same cosign signature) also carries its **SemVer** — consumers can pin `:v1.2.0` / `:1.2`.
+- **Why no rebuild / re-sign:** `image-semver-tag` copies the manifest **by digest** (`buildx
+  imagetools`), so the bytes don't change and the by-digest cosign signature + SBOM attestation still apply.
+- **Sequencing:** the `:<sha>` image must already exist (CI built it when the release commit hit `main`);
+  `image-semver-tag` runs on **`release: published`**, after that. See the caller in
+  [reusable-workflows.md](reusable-workflows.md#image-semver-tagyml--semver-dual-tagging-image-repos-on-release).
+
 ## Fast per-repo adoption
 
 `scripts/adopt.sh <local-clone>` copies the per-repo files (never clobbers) + applies the ruleset, then
